@@ -77,6 +77,11 @@ button:disabled{opacity:.4;cursor:default}
 #mTest #tStats button{min-height:24px;padding:0 8px}
 #mTest label{display:flex;gap:4px;align-items:center;cursor:pointer}
 #testInfo{position:fixed;left:12px;top:96px;z-index:3;background:rgba(122,61,240,.85);padding:4px 10px;border-radius:8px;font-size:12px;pointer-events:none}
+#bqHintBtn{pointer-events:auto;margin-top:6px}
+#prTypes button.on{background:#4c8dff;color:#fff}
+#pracHud{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;pointer-events:none;background:rgba(10,14,30,.78);color:#fff;border:2px solid #2ee6d6;border-radius:12px;padding:6px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+.tgt.hinted{opacity:.2;pointer-events:none;filter:grayscale(1)}
+#bqOpts .hinted{opacity:.25;text-decoration:line-through}
 #bqHud{position:fixed;left:50%;top:54px;transform:translateX(-50%);z-index:4;pointer-events:none;width:min(560px,92vw);text-align:center;background:linear-gradient(180deg,rgba(255,253,246,.97),rgba(244,236,214,.97));color:#1d2033;border:3px solid #ffb020;border-radius:18px;padding:10px 16px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #bqFor{font-size:13px;color:#6b5a2a;font-weight:700}
 #bqQ{font-size:clamp(19px,3.4vw,26px);font-weight:900;line-height:1.35;margin:4px 0 6px;word-break:keep-all}
@@ -178,7 +183,7 @@ button:disabled{opacity:.4;cursor:default}
 <div id="hitDirs"></div>
 <div id="lowHp" class="hide"></div>
 <div id="tut" class="hide"><b id="tutT"></b><span id="tutS"></span><small>Enter: 넘기기 · Backspace: 다시 보지 않기</small></div>
-<div id="bqHud" class="hide"><div id="bqFor"></div><div id="bqQ"></div><div id="bqOpts" class="hide"></div><div class="bar" id="bqTW"><i id="bqT"></i></div><div id="bqRes"></div></div>
+<div id="bqHud" class="hide"><div id="bqFor"></div><div id="bqQ"></div><div id="bqOpts" class="hide"></div><div class="bar" id="bqTW"><i id="bqT"></i></div><div id="bqRes"></div><button id="bqHintBtn" class="hide">💡 힌트 (H)</button></div>
 <div id="streak" class="hide"></div>
 <div id="hitm"></div>
 <div id="charge" class="hide"></div>
@@ -338,7 +343,7 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
     <div class="row seg" id="segLives"><button data-l="3">❤️ 3개 (기본)</button><button data-l="10">❤️ 10개</button><button data-l="-1">♾️ 무제한</button></div>
     <p class="note" style="margin:4px 0 0">쓰러지면 목숨이 하나 줄고 같은 라운드를 새로 시작해요. 다 쓰면 게임이 끝나요.</p>
     <div class="row" style="margin-top:14px"><button class="go hide" id="bCont">▶ 이어하기</button></div>
-    <div class="row" style="margin-top:8px"><button class="go" id="bStart" disabled>그림 불러오는 중…</button><button id="bTestStart">테스트 모드</button><button id="bWrong">📒 오답 노트</button></div>
+    <div class="row" style="margin-top:8px"><button class="go" id="bStart" disabled>그림 불러오는 중…</button><button id="bPrac">🎯 연습장</button><button id="bTestStart">테스트 모드</button><button id="bWrong">📒 오답 노트</button></div>
   </div>
 </div>
 
@@ -418,6 +423,22 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
   </div>
 </div>
 
+<div id="mPrac" class="modal hide">
+  <div class="panel" style="width:min(640px,100%)">
+    <h2 style="margin:0 0 4px">🎯 연습장</h2>
+    <div class="note">퀴즈·미션 없이 탁 트인 곳에서 몹만 잡아요. 스킬은 공짜(K), 쓰러져도 바로 다시. 본 게임 저장·최고 기록과는 상관없어요.</div>
+    <h3 style="margin:12px 0 6px">나올 몹 <span class="note">(여러 개 고를 수 있어요)</span></h3>
+    <div class="row" id="prTypes"></div>
+    <h3 style="margin:12px 0 6px">한꺼번에 나오는 수</h3>
+    <div class="row seg" id="prN"><button data-v="5">5마리</button><button data-v="10">10마리</button><button data-v="20">20마리</button></div>
+    <h3 style="margin:12px 0 6px">빠르기</h3>
+    <div class="row seg" id="prSpd"><button data-v="0.7">느리게</button><button data-v="1">보통</button><button data-v="1.3">빠르게</button></div>
+    <h3 style="margin:12px 0 6px">몹 세기</h3>
+    <div class="row seg" id="prLv"><button data-v="1">라운드 1</button><button data-v="5">라운드 5</button><button data-v="10">라운드 10</button><button data-v="20">라운드 20</button></div>
+    <div class="row" style="margin-top:14px"><button class="go" id="prGo">연습 시작</button><button id="prBack">돌아가기</button></div>
+  </div>
+</div>
+<div id="pracHud" class="hide"></div>
 <div id="mQ" class="modal hide">
   <div class="panel">
     <div class="note" id="qFor"></div>
@@ -426,6 +447,7 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
     <div id="qText">문제</div>
     <div id="qTargets"></div>
     <div class="small note" id="qHint">정답을 맞히세요 (클릭 또는 1~4키)</div>
+    <button id="qHintBtn" class="hide">💡 힌트</button>
     <div id="qRes"></div>
     <div id="qSum" class="hide"></div>
   </div>
@@ -4203,6 +4225,7 @@ const S = { grade:'all', fYaw:0, fPitch:0, free:false, fov:75, vol:0.7, dpi:800,
 let P;
 function newPlayer(){
   P = { x:0, z:0, r:0.6, hp:100, maxHp:100, def:0, regen:0, atk:10, rate:3, speed:10, mArc:100, mKb:0, mLife:0, cR:0, cD:0, cSpin:0, tN:0, tD:0, tBig:0, bT:0, bD:0, bSlow:0, triN:0, spinT:0, swingT:0, crit:0.05, critMult:2, pierce:0, proj:1, range:18, pen:0, sight:16, sightE:16, y:0, vy:0, jumps:0, auto:0, jump2:0, gun:1, evo1:'', evo2:'', mgDmg:0, mgRate:0, mgHeat:0, heat:0, shotN:0, shotKb:0, shotDbl:0, dblT:0, bombR:0, bombD:0, bombChain:0, thickW:0, thickD:0, thickGiant:0, shots2:0, stDps:0, stRamp:0, stBoom:0, stT:0, stE:null, chN:0, chD:0, chMax:0, atk2:28, rate2:1.1, head2:2.5, range2:30, cd2:0, bounce:0, charge:0, chargeT:0, yaw:0, pitch:0, stealth:0, backstab:0, dash:0, radar:0, dashCd:0, dashT:0, cd:0, invul:0, ax:1, az:0, slowT:0, slowImm:0, wallJ:0, wallrun:0, phase:0, wallshot:0, roar:0, focus:0, shield:0, pbomb:0, wjN:0, wrT:0, wrOn:false, roll:0, kvx:0, kvz:0, phaseCd:0, roarCd:0, focusCd:0, shieldCd:0, pbombCd:0, focusT:0, shieldT:0, shPrev:false };
+  for (const k of ['qTime','qMom','hint','wrongM','wnBonus','eraser','aid','plane','coinMul','tgtMul','disc','starP','momT']) P[k] = 0;
 }
 
 // ================== 3D 기본 ==================
@@ -4431,6 +4454,7 @@ function buildMap(m){
   const C = CFG.cell;
   M = { ...m, hx:m.cols*C/2, hz:m.rows*C/2 };
   MZ = m.school ? genSchool(m.cols, m.rows) : genMaze(m.cols, m.rows);
+  if (S.practice){ for (let i=0;i<m.cols;i++) for (let j=0;j<m.rows;j++){ MZ.openE[i][j] = MZ.openS[i][j] = true; MZ.doorE[i][j] = MZ.doorS[i][j] = false; } MZ.rooms = []; } // 연습장: 벽 없이 탁 트인 곳
   M.roomName = pick(m.maze==='shelf' ? ['열람실','자료실','문서고'] : ['과학실','음악실','미술실','준비실']);
   mapGroup = new THREE.Group();
   // 바닥·벽 그림: 캔바 AI로 만든 그림 (없으면 캔버스 무늬)
@@ -5659,6 +5683,7 @@ addEventListener('keydown', e=>{
     if (e.code==='Space'){ jumpReq = true; e.preventDefault(); }
     if (e.code==='KeyQ' && !e.repeat) switchGun(P.gun===1 ? 2 : 1);
     if (!e.repeat) for (const k in SPK) if (e.code===SPK[k]) useSpecial(k);
+    if (e.code==='KeyH' && !e.repeat) useHint();
   }
   if (e.code==='KeyZ' && !e.repeat){ toggleFull(); return; }
   if (e.code==='KeyM' && !e.repeat && S.mode!=='title'){ toggleMap(); return; }
@@ -5781,7 +5806,7 @@ function openCells(){ const out = []; for (let i=0;i<M.cols;i++) for (let j=0;j<
 function placeTargets(){
   clearTargets(); const cells = openCells(), C = CFG.cell; if (!cells.length) return;
   const take = () => cells.length ? cells.pop() : null;
-  for (const kind in TGT_KIND){ const K = TGT_KIND[kind], n = kind==='star' ? (Math.random() < 0.6 ? 1 : 0) : K.n;
+  for (const kind in TGT_KIND){ const K = TGT_KIND[kind], n = kind==='star' ? (Math.random() < 0.6 + (P.starP||0) ? 1 : 0) + ((P.starP||0) >= 0.3 && Math.random() < 0.5 ? 1 : 0) : K.n;
     for (let q=0;q<n;q++){ const c = take(); if (!c) break; const [cx,cz] = c, g = new THREE.Group(), t = { kind, g, x:cx, y:2, z:cz, cx, cz, ph:Math.random()*6, rad:K.rad, coin:K.coin(S.round) };
       if (kind==='wall'){ // 가장 가까운 벽에 붙임
         let best = null; for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) for (let d=0.5; d<C; d+=0.25){ if (blocksBullet(cx+dx*d, cz+dz*d, 2)){ if (!best || d < best.d) best = { d, dx, dz }; break; } }
@@ -5809,7 +5834,7 @@ function updateTargets(dt){
 function tgtAt(x, y, z, pad=0){ for (const t of TGT){ const hx = t.kind==='balloon' ? t.px ?? t.x : t.x; const d = S.view===4 ? Math.hypot(hx-x, t.z-z) : Math.hypot(hx-x, t.y-y, t.z-z); if (d < t.rad + pad) return t; } return null; }
 function hitTarget(t, x, y, z){
   if (!TGT.includes(t)) return; TGT.splice(TGT.indexOf(t), 1);
-  let coin = t.coin, extra = '';
+  let coin = Math.round(t.coin * (1 + (P.tgtMul||0))), extra = '';
   if (t.kind==='wall' && x !== undefined){ const d = S.view===4 ? 0.3 : Math.hypot(t.x-x, t.y-y, t.z-z); if (d < 0.22){ coin *= 2; extra = ' 정중앙!'; } }
   S.coins += coin; floatText(t.x, t.z, `${TGT_KIND[t.kind].name}${extra} +${coin}`, t.kind==='star' ? '#ffe066' : '#ffd23f', t.kind!=='wall' || !!extra);
   sfx(t.kind==='star' ? 'gold' : 'coin'); if (t.kind==='star' || extra) S.shake = Math.max(S.shake, 0.08);
@@ -5829,7 +5854,8 @@ function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} cont
 function contUi(){ const v = loadSave(), b = $('bCont'); if (!b) return; b.classList.toggle('hide', !v);
   if (v) b.innerHTML = `▶ 이어하기 · 라운드 ${v.round} · ${v.char==='boy'?'남학생':'여학생'} · 코인 ${v.S.coins} · 목숨 ${v.lives<0?'∞':v.lives}`; }
 function startRound(){
-  S.roundWrong = [];
+  if (S.practice) return pracRound();
+  S.roundWrong = []; S.aidUsed = false; S.hintLeft = hintN(P.hint||0); P.momT = 0;
   S.round++; S.shots = 0; S.hitsR = 0; S.roundTime = 0; S.roundMobs = 0; S.goLeft = CFG.luckLimit; S.diceLeft = CFG.luckLimit; S.lottoLeft = CFG.luckLimit;
   clearWorld();
   buildMap(mapOf(S.round)); P.x = 0; P.z = 0; pushOut(P);
@@ -5852,6 +5878,44 @@ function startRound(){
   S.previewT = 3.0; S.mode = 'preview'; S.spawnT = 1;
   updateHud(); saveCheckpoint();
 }
+// ===== 연습장 =====
+const PR = { types:['phone','console','shorts','pillow','chat'], n:10, spd:1, lv:1 };
+try { Object.assign(PR, JSON.parse(store.get('mgun_prac')||'{}')); } catch(e){}
+function pracUi(){
+  $('prTypes').innerHTML = ['phone','console','shorts','pillow','chat','boss'].map(k=>`<button data-k="${k}" class="${PR.types.includes(k)?'on':''}">${ET[k].name}</button>`).join('');
+  for (const [id, key] of [['prN','n'],['prSpd','spd'],['prLv','lv']]) document.querySelectorAll(`#${id} button`).forEach(b=>b.classList.toggle('on', +b.dataset.v===PR[key]));
+  $('prGo').disabled = !PR.types.length;
+}
+$('prTypes').addEventListener('click', e=>{ const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+  PR.types = PR.types.includes(k) ? PR.types.filter(x=>x!==k) : PR.types.concat(k); pracUi(); });
+for (const [id, key] of [['prN','n'],['prSpd','spd'],['prLv','lv']]) document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick = ()=>{ PR[key] = +b.dataset.v; pracUi(); });
+$('bPrac').onclick = ()=>{ pracUi(); $('mPrac').classList.remove('hide'); };
+$('prBack').onclick = ()=>$('mPrac').classList.add('hide');
+$('prGo').onclick = ()=>{ if (!PR.types.length) return; store.set('mgun_prac', JSON.stringify(PR)); $('mPrac').classList.add('hide');
+  setTest(false); S.practice = true; S.test = true; // 저장·최고 기록 안 남김
+  newGame(); S.prKills = 0; S.prShots = 0; S.prHits = 0; S.prDeaths = 0; lockMouse(); };
+function pracRound(){
+  S.roundWrong = []; S.aidUsed = false; S.hintLeft = hintN(P.hint||0); P.momT = 0;
+  S.round = PR.lv; S.shots = 0; S.hitsR = 0; S.roundTime = 0; S.roundMobs = 0;
+  clearWorld(); buildMap(MAPS[0]); P.x = 0; P.z = 0; pushOut(P);
+  S.mission = 'hunt'; S.swIdx = 0; S.det = 0; S.detCool = 0; S.alarms = 0; S.queue = []; S.combo = 0; S.comboT = 0; S.fever = 0; S.slowmo = 0; S.shake = 0;
+  placeTargets(); S.prT = 0;
+  for (let i=0;i<Math.min(PR.n, 6);i++) pracSpawn();
+  $('banner').innerHTML = `<span>연습장</span><b>🎯 몹만 잡기</b><div style="margin:4px 0 6px">퀴즈·미션 없음 · 스킬 공짜(K) · 쓰러지면 바로 다시</div><span>${PR.types.map(k=>ET[k].name).join(' · ')} · ${PR.n}마리</span>`;
+  $('banner').classList.remove('hide'); S.previewT = 1.5; S.mode = 'preview'; S.spawnT = 1;
+  $('pracHud').classList.remove('hide'); updateHud(); pracHud();
+}
+function pracSpawn(){
+  let ks = PR.types.slice(); if (enemies.some(e=>e.type==='boss')) ks = ks.filter(k=>k!=='boss'); if (!ks.length) return;
+  spawnEnemy(pick(ks));
+}
+function updatePrac(dt){
+  if (!S.practice || S.mode!=='play') return;
+  if (enemies.length < PR.n){ S.prT -= dt; if (S.prT <= 0){ pracSpawn(); S.prT = 0.6; } }
+  S.prHudT = (S.prHudT||0) - dt; if (S.prHudT <= 0){ S.prHudT = 0.25; pracHud(); }
+}
+function pracHud(){ const acc = S.shots ? Math.min(100, Math.round(S.hitsR / S.shots * 100)) : 0;
+  $('pracHud').textContent = `🎯 연습장 · 잡은 몹 ${S.kills} · 명중률 ${acc}% (${S.hitsR}/${S.shots}) · 쓰러짐 ${S.prDeaths||0} · Esc → 처음 화면으로`; }
 function spawnEnemy(type, at, mini){
   const t = ET[type], r = S.round;
   const [x, z] = at || farCell(t.r);
@@ -6243,6 +6307,7 @@ function bossAct(e, dt, ux, uz, d){
 function enemyShoot(e, ang, spd){
   const m = getMesh('e'); m.position.set(e.x, 0.9, e.z);
   if (isTouch) spd *= TOUCH_EASE.bullet;
+  if (S.practice) spd *= PR.spd;
   eBullets.push({ x:e.x, z:e.z, vx:Math.sin(ang)*spd, vz:Math.cos(ang)*spd, life:4, dmg:e.atk, m });
 }
 const reduce = (dmg, def) => dmg * 100 / (100 + Math.max(0, def));
@@ -6254,6 +6319,7 @@ function hurtEnemy(e, head, gun=1, mult=1){
     floatText(e.x, e.z+0.4, '조용히!', '#9ff0c0', true); killEnemy(e); return true;
   }
   S.hitsR++;
+  mult *= (P.momT > 0 ? 1.15 + 0.05*P.qMom : 1) * (1 + (P.wnBonus||0));
   let dmg = (gun===2 ? P.atk2 : P.atk) * mult, crit = Math.random() < P.crit + (S.view===4 ? 0.1 : 0); // 하늘 시점: 헤드샷 대신 치명타가 조금 더 자주
   if (crit) dmg *= P.critMult;
   if (head){ dmg *= gun===2 ? P.head2 : CFG.headMult; floatText(e.x, e.z+0.5, '헤드샷!', '#ff9f1c', true); sfx('head'); S.shake = Math.max(S.shake, 0.12); }
@@ -6271,7 +6337,7 @@ function killEnemy(e){
   // 연속 처치 콤보: 3초 안에 다음 몹을 잡으면 이어짐, 1콤보당 코인 +10% (최대 2배)
   S.combo = (S.comboT > 0 ? S.combo : 0) + 1; S.comboT = CFG.comboTime;
   const cm = Math.min(CFG.comboMax, 1 + CFG.comboStep*(S.combo-1));
-  const coin = Math.round(e.coin * cm * (e.gold ? CFG.goldCoin : 1) * (e.rainbow ? 15 : 1) * streakMult());
+  const coin = Math.round(e.coin * cm * (e.gold ? CFG.goldCoin : 1) * (e.rainbow ? 15 : 1) * streakMult() * (1 + (P.coinMul||0)));
   S.coins += coin; S.kills++;
   if (coin) floatText(e.x, e.z+0.8, '+'+coin, '#ffc83d', e.gold ? 28 : false);
   if (coin) coinBurst(e.x, e.size*0.5, e.z, e.rainbow ? 30 : Math.min(10, 2 + Math.floor(coin/4)));
@@ -6391,10 +6457,77 @@ function updateChests(dt){
 
   }
 }
+// ===== 힌트: 틀린 보기 하나 지우기 (라운드마다 정해진 횟수) =====
+function hintUi(){
+  const n = S.hintLeft||0, qOn = !$('mQ').classList.contains('hide') && !qDone && qCur, bOn = !BQ.done && !BQ.choice && BQ.bees.length;
+  $('qHintBtn').classList.toggle('hide', !(qOn && P.hint > 0)); $('qHintBtn').disabled = !n; $('qHintBtn').textContent = `💡 힌트 (H) · ${n}번 남음`;
+  $('bqHintBtn').classList.toggle('hide', !(bOn && P.hint > 0)); $('bqHintBtn').disabled = !n; $('bqHintBtn').textContent = `💡 힌트 (H) · ${n}번 남음`;
+}
+function useHint(){
+  if (!(S.hintLeft > 0)) return false;
+  if (!$('mQ').classList.contains('hide') && !qDone && qCur){
+    const a = qCur.ch.findIndex(c=>c===qCur.a), w = qCur.ch.map((c,i)=>i).filter(i=>i!==a && !qHinted.includes(i));
+    if (w.length < 1 || qCur.ch.length - qHinted.length <= 2) return false;
+    const i = pick(w); qHinted.push(i); $('qTargets').children[i].classList.add('hinted');
+  } else if (!BQ.done && !BQ.choice && BQ.bees.length){
+    const w = BQ.bees.filter(b=>!b.dead && b.i !== BQ.ans); if (w.length < 1 || BQ.bees.filter(b=>!b.dead).length <= 2) return false;
+    const b = pick(w); b.dead = true; scene.remove(b.spr); if (b.ring) scene.remove(b.ring);
+    const o = $('bqOpts').children[b.i]; if (o) o.classList.add('hinted');
+  } else return false;
+  S.hintLeft--; sfx('swap'); hintUi(); return true;
+}
+$('qHintBtn').onclick = useHint; $('bqHintBtn').addEventListener('click', e=>{ useHint(); e.stopPropagation(); });
+$('bqHintBtn').addEventListener('touchstart', e=>{ useHint(); e.stopPropagation(); e.preventDefault(); }, { passive:false });
+// ===== 도우미: 지우개 로봇, 종이비행기 =====
+const HELP = { bot:null, t:0, botCd:0, planeCd:0, planes:[] };
+function helperTarget(x, z, R){
+  let best = null, bd = R;
+  for (const e of enemies){ if (!(e.hp > 0)) continue; if (S.mission==='stealth' && e.state!=='alert') continue; // 잠입 중에는 들킨 몹만
+    const d = Math.hypot(e.x-x, e.z-z); if (d < bd && los(x, z, e.x, e.z)){ bd = d; best = e; } }
+  return best;
+}
+function makeBot(){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.32, 0.85), new THREE.MeshLambertMaterial({ color:0xff9fc0 }));
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.34, 0.36), new THREE.MeshLambertMaterial({ color:0x3a6dff })); band.position.z = -0.2;
+  const eye = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.04), new THREE.MeshBasicMaterial({ color:0x111111 })); eye.position.set(0, 0.05, 0.44);
+  g.add(body, band, eye); g.position.set(P.x, 1.6, P.z); scene.add(g); return g;
+}
+function clearPlanes(){ for (const p of HELP.planes){ scene.remove(p.m); p.m.geometry.dispose(); } HELP.planes = []; }
+const planeMat = new THREE.MeshLambertMaterial({ color:0xffffff, side:THREE.DoubleSide });
+function updateHelpers(dt){
+  HELP.t += dt;
+  if (P.eraser > 0 && S.mode==='play'){
+    if (!HELP.bot) HELP.bot = makeBot();
+    const b = HELP.bot, side = Math.cos(P.yaw), sz = -Math.sin(P.yaw);
+    const tx = P.x - Math.sin(P.yaw)*1.1 + side*0.9, tz = P.z - Math.cos(P.yaw)*1.1 + sz*0.9, k = Math.min(1, dt*6);
+    b.position.x += (tx - b.position.x)*k; b.position.z += (tz - b.position.z)*k; b.position.y = (P.y||0) + 2.3 + Math.sin(HELP.t*3)*0.12; b.rotation.y = P.yaw;
+    HELP.botCd -= dt;
+    if (HELP.botCd <= 0){ const e = helperTarget(b.position.x, b.position.z, 12);
+      if (e){ b.rotation.y = Math.atan2(e.x - b.position.x, e.z - b.position.z); addTracer(b.position.clone(), new THREE.Vector3(e.x, 1.3, e.z), 0xff9fc0, 0.07); hurtEnemy(e, false, 1, 0.4 + 0.15*P.eraser); HELP.botCd = Math.max(0.6, 1.4 - 0.2*P.eraser); }
+      else HELP.botCd = 0.25; }
+  } else if (HELP.bot && !(P.eraser > 0)){ scene.remove(HELP.bot); HELP.bot = null; }
+  if (HELP.bot) HELP.bot.visible = S.mode==='play' && !isFP() || (S.mode==='play' && isFP());
+  if (P.plane > 0 && S.mode==='play'){
+    HELP.planeCd -= dt;
+    if (HELP.planeCd <= 0){ const e = helperTarget(P.x, P.z, 15);
+      if (e){ const geo = new THREE.ConeGeometry(0.22, 0.75, 3); geo.rotateX(Math.PI/2); const m = new THREE.Mesh(geo, planeMat); m.position.set(P.x, (P.y||0) + 2, P.z); scene.add(m);
+        HELP.planes.push({ m, e, t:0 }); HELP.planeCd = Math.max(2, 5 - 0.6*P.plane); sfx('swap'); }
+      else HELP.planeCd = 0.5; }
+  }
+  for (let i=HELP.planes.length-1;i>=0;i--){ const p = HELP.planes[i]; p.t += dt;
+    if (!enemies.includes(p.e)) p.e = helperTarget(p.m.position.x, p.m.position.z, 15);
+    if (!p.e || p.t > 4){ scene.remove(p.m); p.m.geometry.dispose(); HELP.planes.splice(i,1); continue; }
+    const to = new THREE.Vector3(p.e.x, 1.3, p.e.z).sub(p.m.position), d = to.length();
+    if (d < 0.7){ hurtEnemy(p.e, false, 1, 1.2 + 0.4*P.plane); coinBurst(p.m.position.x, p.m.position.y, p.m.position.z, 4); scene.remove(p.m); p.m.geometry.dispose(); HELP.planes.splice(i,1); continue; }
+    to.multiplyScalar(Math.min(d, 13*dt)/d); p.m.position.add(to); p.m.lookAt(p.e.x, 1.3, p.e.z);
+  }
+}
 function hurtPlayer(raw, fx, fz){
   if (P.invul > 0 || S.mode!=='play' || S.god) return;
   const dmg = reduce(raw, P.def);
   P.hp -= dmg; P.invul = 0.12; P.flinchT = 0.15; if (fx !== undefined) hitDir(fx, fz);
+  if (P.aid > 0 && !S.aidUsed && P.hp < P.maxHp*0.3){ S.aidUsed = true; P.hp = Math.min(P.maxHp, Math.max(P.hp, 0) + P.maxHp*(0.3 + 0.1*P.aid)); announce('🩹 구급상자!', '#3ddc84'); sfx('buy'); }
   floatText(P.x, P.z, '-'+Math.round(dmg), '#ff5e6c');
   const f = $('flash'); f.style.transition='none'; f.style.opacity = 0.9; void f.offsetWidth; f.style.transition='opacity .35s'; f.style.opacity = 0;
   if (P.hp <= 0){ P.hp = 0; loseLife(); }
@@ -6452,6 +6585,7 @@ function useSpecial(k){
   }
 }
 function updateSpecial(dt){
+  if (P.momT > 0) P.momT -= dt; updateHelpers(dt);
   for (const k of ['phase','roar','focus','shield','pbomb']) if (P[k+'Cd'] > 0) P[k+'Cd'] -= dt;
   if (P.focusT > 0) P.focusT -= dt; if (P.shieldT > 0) P.shieldT -= dt;
   $('focusFx').style.opacity = P.focusT > 0 ? 1 : 0; $('shieldFx').style.opacity = P.shieldT > 0 ? 1 : 0;
@@ -6619,7 +6753,7 @@ function update(dt){
       else { e.suspect = 0.4; e.fx = ux; e.fz = uz; }
       if (S.mission==='stealth' && S.mode==='play'){ seenNow = true; if (S.detCool <= 0) S.det += dt*CFG.detRate*(1-P.stealth)*(1.6 - d/e.t.sight); }
     }
-    let vx = 0, vz = 0, spd = e.spd * (isTouch ? TOUCH_EASE.mob : 1) * (e.pslow > 0 ? 1 - (0.3 + 0.1*Math.round(P.bSlow)) : 1); if (e.pslow > 0) e.pslow -= dt;
+    let vx = 0, vz = 0, spd = e.spd * (isTouch ? TOUCH_EASE.mob : 1) * (S.practice ? PR.spd : 1) * (e.pslow > 0 ? 1 - (0.3 + 0.1*Math.round(P.bSlow)) : 1); if (e.pslow > 0) e.pslow -= dt;
     if (e.state==='alert'){
       if (!e.sees){ e.mem -= dt; if (e.mem <= 0 || Math.hypot(e.lx-e.x, e.lz-e.z) < 0.8 && e.mem < 3){ toWander(e); } }
       const tx = e.sees ? P.x : e.lx, tz = e.sees ? P.z : e.lz;
@@ -6726,7 +6860,8 @@ function update(dt){
     if (!dead && Math.hypot(P.x-b.x, P.z-b.z) < P.r + 0.25 && P.y < 1.3){ hurtPlayer(b.dmg, b.x - b.vx, b.z - b.vz); dead = true; }
     if (dead){ freeMesh('e', b.m); eBullets.splice(i,1); }
   }
-  if (S.mode==='play' && !(S.slowmo > 0) && (S.mission==='hunt' ? !S.queue.length && !enemies.length : S.swIdx >= SW.length)) roundClear();
+  if (S.practice) updatePrac(dt);
+  else if (S.mode==='play' && !(S.slowmo > 0) && (S.mission==='hunt' ? !S.queue.length && !enemies.length : S.swIdx >= SW.length)) roundClear();
 }
 
 const camRight = new THREE.Vector3(1,0,0);
@@ -6855,7 +6990,7 @@ function updateHud(){
 // ================== 테크트리 (아이콘 트리, 언제든 K로 열기) ==================
 // t: stat(능력치 +), skill(★스킬, 살수록 +1강), evo(진화 선택, 필기구마다 하나). req: [앞 칸, 필요한 강화 수]
 // r·c: 트리에서의 줄·칸. ic: 아이콘 그림, hue: 아이콘 색 바꾸기
-const BR = [ { name:'1번 필기구 · 연필심', boyName:'1번 필기구 · 30cm 자', color:'#ffb020' }, { name:'2번 필기구 · 형광펜', color:'#7dff3a' }, { name:'능력치 · 스킬', color:'#4c8dff' }, { name:'이동 · 벽', color:'#ff6fb5' }, { name:'특수 스킬', color:'#b47cff' } ];
+const BR = [ { name:'1번 필기구 · 연필심', boyName:'1번 필기구 · 30cm 자', color:'#ffb020' }, { name:'2번 필기구 · 형광펜', color:'#7dff3a' }, { name:'능력치 · 스킬', color:'#4c8dff' }, { name:'이동 · 벽', color:'#ff6fb5' }, { name:'특수 스킬', color:'#b47cff' }, { name:'공부 · 퀴즈', color:'#2ee6d6' }, { name:'도우미', color:'#ff8a3d' }, { name:'행운 · 코인', color:'#ffd23f' } ];
 const NODES = {
   // ---- 1번 필기구 ----
   atk:      { who:'girl', br:0, r:0, c:1, ic:'ic_pencil', t:'stat', name:'연필심 위력', key:'atk', base:3, price:25 },
@@ -6935,11 +7070,24 @@ const NODES = {
   focus:    { br:4, r:0, c:2, ic:'ic_eye', hue:300, t:'skill', name:'★ 집중 (C)', key:'focus', maxLv:4, price:130, info:L=>`${fmt(2.5+0.5*L)}초 동안 몹이 느려지고 헤드샷 피해 ×1.5, 재사용 ${fmt(Math.max(15, 28-3*L))}초` },
   shield:   { br:4, r:1, c:1, ic:'ic_def', hue:160, t:'skill', name:'★ 보호막 (X)', key:'shield', maxLv:4, price:120, req:['pbomb',1], info:L=>`${fmt(2.5+0.5*L)}초 동안 모든 피해를 막음, 재사용 ${fmt(Math.max(14, 26-3*L))}초` },
   radar:    { br:2, r:3, c:2, ic:'ic_radar', t:'skill', name:'★ 레이더', key:'radar', maxLv:4, price:100, req:['sight',3], info:L=>`미니맵에 ${fmt(10+5*L)}칸 안 몹 표시${L>=2?' + 보물상자':''}` },
+  qTime:    { br:5, r:0, c:0, ic:'ic_rate', hue:150, t:'stat', name:'시간 벌기', key:'qTime', base:1.5, max:10, unit:'초', price:25 },
+  qMom:     { br:5, r:0, c:1, ic:'ic_crit', hue:150, t:'skill', name:'★ 정답 기세', key:'qMom', maxLv:4, price:110, info:L=>`퀴즈를 맞히면 ${fmt(6+2*L)}초 동안 공격력 ×${fmt(1.15+0.05*L)}` },
+  hint:     { br:5, r:0, c:2, ic:'ic_eye', hue:150, t:'skill', name:'★ 힌트 (H)', key:'hint', maxLv:3, price:120, info:L=>`라운드마다 ${hintN(L)}번: 퀴즈 중 H 키나 💡 버튼으로 틀린 보기 하나 지우기` },
+  wrongM:   { br:5, r:1, c:1, ic:'ic_def', hue:150, t:'skill', name:'★ 오답 정복', key:'wrongM', maxLv:3, price:100, req:['qMom',1], info:L=>`오답 노트 문제를 다시 맞힐 때마다 공격력 영구 +${fmt(1+L)}% (최대 30%, 지금 +${Math.round((P.wnBonus||0)*100)}%)` },
+  eraser:   { br:6, r:0, c:0, ic:'ic_bounce', hue:320, t:'skill', name:'★ 지우개 로봇', key:'eraser', maxLv:4, price:140, info:L=>`따라다니며 ${fmt(Math.max(0.6,1.4-0.2*L))}초마다 12칸 안 몹을 맞힘 (공격력 ×${fmt(0.4+0.15*L)})` },
+  aid:      { br:6, r:0, c:1, ic:'ic_hp', hue:30, t:'skill', name:'★ 구급상자', key:'aid', maxLv:3, price:100, info:L=>`라운드마다 한 번, 체력이 30% 아래로 떨어지면 최대 체력의 ${Math.round(30+10*L)}% 회복` },
+  plane:    { br:6, r:0, c:2, ic:'ic_shot', hue:200, t:'skill', name:'★ 종이비행기', key:'plane', maxLv:4, price:130, info:L=>`${fmt(Math.max(2,5-0.6*L))}초마다 15칸 안 몹에게 날아가 맞힘 (공격력 ×${fmt(1.2+0.4*L)})` },
+  coinMul:  { br:7, r:0, c:0, ic:'ic_radar', hue:40, t:'stat', name:'코인 자석', key:'coinMul', base:0.08, max:0.8, mul:true, price:30 },
+  tgtMul:   { br:7, r:0, c:2, ic:'ic_range', hue:40, t:'stat', name:'과녁 명수', key:'tgtMul', base:0.15, max:1.5, mul:true, price:25 },
+  disc:     { br:7, r:1, c:0, ic:'ic_def', hue:50, t:'stat', name:'단골 할인', key:'disc', base:0.04, max:0.25, pct:true, price:50, req:['coinMul',2] },
+  starP:    { br:7, r:1, c:2, ic:'ic_crit', hue:20, t:'stat', name:'금색 별 확률', key:'starP', base:0.1, max:0.4, pct:true, price:30, req:['tgtMul',1] },
   critMult: { br:2, r:4, c:0, ic:'ic_crit', hue:300, t:'stat', name:'치명타 배율', key:'critMult', base:0.2, price:30, req:['crit',2] },
 };
 const isBoy = () => S.char==='boy';
 const upOn = k => { const w = (NODES[k]||UP[k]||{}).who; return !w || w===(isBoy()?'boy':'girl'); };
 const autoDelayOf = L => Math.max(0.05, 0.45 - 0.08*L);
+const hintN = L => L > 0 ? Math.max(1, Math.round(L)) : 0;
+const NEWK = ['qTime','qMom','hint','wrongM','wnBonus','eraser','aid','plane','coinMul','tgtMul','disc','starP','momT'];
 // 예전 방식과 같이 쓰는 표: 능력치와 스킬 (카드·복권·상자·테스트에서 사용)
 const UP = {};
 for (const k in NODES){ const n = NODES[k]; if (n.t==='stat') UP[k] = n; else if (n.t==='skill') UP[k] = { ...n, once:true }; }
@@ -6951,7 +7099,7 @@ function applyUp(u, amount){
   P[u.key] += amount;
   if (u.max) P[u.key] = Math.min(u.max, P[u.key]);
 }
-const priceOf = k => Math.round(NODES[k].price * Math.pow(1.3, bought[k]||0));
+const priceOf = k => S.practice ? 0 : Math.round(NODES[k].price * Math.pow(1.3, bought[k]||0) * (1 - (P.disc||0)));
 const lvOf = k => bought[k] || 0;
 function nodeState(k){
   const n = NODES[k], lv = lvOf(k);
@@ -7001,13 +7149,13 @@ const TREE_COLS = [[0],[1],[2],[4,3],[5,6,7]];
 function fitTree(){ // 스크롤 없이 화면에 맞게 줄이거나 키움 (최대 1.25배)
   const body = $('treeBody'), wrap = $('treeWrap'); if (!body || !wrap) return; body.style.zoom = 1;
   const panel = wrap.closest('.panel'), top = wrap.getBoundingClientRect().top - panel.getBoundingClientRect().top;
-  const availW = Math.min(innerWidth - 40, 1120 - 24), availH = innerHeight - 28 - top - 14;
+  const availW = Math.min(innerWidth - 60, 1120 - 44), availH = innerHeight - 28 - top - 14;
   const r = body.getBoundingClientRect(); if (!r.width || !r.height) return; const k = Math.max(0.45, Math.min(1.25, availW / r.width, availH / r.height)); body.style.zoom = k; }
 addEventListener('resize', ()=>{ if (!$('mTree').classList.contains('hide')) fitTree(); });
 function nodeDesc(k){
   const n = NODES[k], lv = lvOf(k);
   if (n.t==='stat') return `현재 ${showVal(n, P[n.key])} → +${showVal(n, n.base).replace(/^\+/,'')} (정답이면 +${showVal(n, n.base*CFG.correctMult).replace(/^\+/,'')})${n.max?` · 최대 ${showVal(n,n.max)}`:''}`;
-  if (n.t==='skill') return lv ? `지금(+${lv}강): ${n.info(P[n.key])}<br>다음: ${n.info(P[n.key]+1)} (정답이면 ${n.info(P[n.key]+1.5)})` : `${n.info(1)} (정답이면 ${n.info(1.5)})`;
+  if (n.t==='skill') return lv ? `지금(+${lv}강): ${n.info(P[n.key])}<br>다음: ${n.info(P[n.key]+1)} (정답이면 ${n.info(P[n.key]+CFG.correctMult)})` : `${n.info(1)} (정답이면 ${n.info(CFG.correctMult)})`;
   return `${n.info()}<br>필기구마다 진화는 하나만 고를 수 있어요. 정답이면 가격 절반을 돌려받아요.`;
 }
 function renderTreeInfo(){
@@ -7024,6 +7172,7 @@ function buyNode(k, quiz){
   if (nodeState(k)!=='ok') return;
   const n = NODES[k], p = priceOf(k);
   S.coins -= p; bought[k] = (bought[k]||0) + 1;
+  if (S.practice) quiz = false;
   (quiz ? askProblem : (t, cb)=>{ floatText(P.x, P.z, '구매 완료', '#3ddc84'); cb(false); })(`📝 ${n.name}${n.t==='evo'?'':' +'+lvOf(k)+'강'} · 정답이면 ${n.t==='evo'?'가격 절반 환급':CFG.correctMult+'배'}`, ok=>{
     const wpn = n.br===0 || n.br===1, before = wpn ? numSnap() : null, c0 = S.coins;
     applyNode(n, ok, p);
@@ -7375,18 +7524,19 @@ function distract(a){
   let k = 4; while (out.size < 4) out.add(a + (k++));
   return shuffle([...out]);
 }
+let qHinted = [];
 let qCur = null, qCb = null, qDone = false, qTimer = null, qEnd = 0, qLimit = 15, qOpt = {};
 // opts: { diff:'easy'|'hard'|'mix', nonsense:bool, okText, noText }
 function askProblem(forText, cb, opts){
   qOpt = opts || {};
   if (S.test && S.skipQuiz){ cb(true); return; } // 테스트: 퀴즈 건너뛰고 정답 처리
-  qCur = qOpt.q || makeQ(qOpt); qLimit = qCur.limit;
+  qCur = qOpt.q || makeQ(qOpt); qLimit = qCur.limit + (P.qTime||0); qHinted = [];
   qCb = cb; qDone = false; qEnd = performance.now() + qLimit*1000;
   $('qFor').textContent = forText; $('qText').innerHTML = qCur.q; $('qRes').textContent = '';
   $('qSum').classList.add('hide'); $('qTargets').classList.remove('hide'); $('qHint').classList.remove('hide'); $('qTimeW').classList.remove('hide'); $('qTimeTxt').classList.remove('hide');
   $('qTargets').innerHTML = qCur.ch.map((c,i)=>`<button class="tgt" data-t="${i}"><i>${i+1}</i><span>${String(c).replace('-','−')}</span></button>`).join('');
   $('mQ').classList.remove('hide');
-  clearInterval(qTimer); qTimer = setInterval(qTick, 100); qTick();
+  clearInterval(qTimer); qTimer = setInterval(qTick, 100); qTick(); hintUi();
 }
 function qTick(){
   const left = Math.max(0, (qEnd - performance.now())/1000);
@@ -7405,7 +7555,7 @@ $('qTargets').addEventListener('touchstart', e=>{
   const r = b.getBoundingClientRect(), t = e.changedTouches[0]; qShoot(+b.dataset.t, t.clientX-r.left, t.clientY-r.top); e.preventDefault();
 }, { passive:false });
 function qShoot(i, x, y){
-  if (qDone) return;
+  if (qDone || qHinted.includes(i)) return;
   const b = $('qTargets').children[i]; if (!b) return;
   if (x == null){ x = b.clientWidth/2 + (Math.random()-0.5)*20; y = b.clientHeight/2 + (Math.random()-0.5)*20; }
   const h = document.createElement('div'); h.className = 'hole'; h.style.left = x+'px'; h.style.top = y+'px'; b.appendChild(h);
@@ -7413,6 +7563,7 @@ function qShoot(i, x, y){
   qFinish(i, false);
 }
 function qKey(e){
+  if (e.code==='KeyH'){ useHint(); e.preventDefault(); return; }
   if (/^[1-4]$/.test(e.key)) qShoot(+e.key-1);
   if (e.key==='Enter' && !$('qSum').classList.contains('hide')) $('qGo') && $('qGo').click();
   e.preventDefault();
@@ -7520,7 +7671,7 @@ function bqBegin(){
   rangeEnter();
   S.mode = 'bq'; $('bqHud').classList.remove('hide'); $('bqRes').textContent = ''; mouseDown = false; lockMouse();
 }
-function bqEnd(){ bqClear(); $('bqHud').classList.add('hide'); BQ.done = true; rangeLeave(); if (BQ.sky){ BQ.sky = false; setView(4); } }
+function bqEnd(){ $('bqHintBtn').classList.add('hide'); bqClear(); $('bqHud').classList.add('hide'); BQ.done = true; rangeLeave(); if (BQ.sky){ BQ.sky = false; setView(4); } }
 function bqClear(){ for (const b of BQ.bees){ scene.remove(b.spr); b.mat.map.dispose(); b.mat.dispose(); if (b.ring){ scene.remove(b.ring); b.ring.material.dispose(); } } BQ.bees = []; }
 function bqRes(t, c){ const r = $('bqRes'); r.textContent = t; r.style.color = c || '#1d2033'; }
 function bqSpawn(labels){
@@ -7542,12 +7693,12 @@ function bqSpawn(labels){
 // 문제 하나: cb(정답?, 남은 시간 비율)
 function bqAsk(forText, opts, cb){
   const q = makeQ(opts || {}); if (opts && opts.limit) q.limit = opts.limit;
-  BQ.cb = cb; BQ.done = false; BQ.choice = false; BQ.limit = q.limit; BQ.end = performance.now() + q.limit*1000;
+  BQ.cb = cb; BQ.done = false; BQ.choice = false; BQ.limit = q.limit + (P.qTime||0); BQ.end = performance.now() + BQ.limit*1000;
   BQ.ans = q.ch.findIndex(c => c === q.a); BQ.q = q;
   $('bqFor').textContent = forText; $('bqQ').innerHTML = q.q; $('bqTW').classList.remove('hide'); bqRes(RANGE.on ? '정답 과녁을 맞히세요! 안쪽 움직이는 정답을 맞히면 보상 ×2' : '정답 벌을 맞히세요!', '#6b5a2a');
   // 보기는 화면 위 문제판에 크게 따로 보여 주고, 날아다니는 벌·과녁에는 번호만
   $('bqOpts').innerHTML = q.ch.map((c,i)=>`<div><b>${i+1}</b><span>${escH(String(c).replace('-','−'))}</span></div>`).join(''); $('bqOpts').classList.remove('hide');
-  bqSpawn(q.ch.map((c,i)=>String(i+1)));
+  bqSpawn(q.ch.map((c,i)=>String(i+1))); hintUi();
 }
 // 고/스탑처럼 고르기만: cb(고른 번호)
 function bqChoice(forText, title, labels, cb){
@@ -7624,7 +7775,7 @@ const wnKey = q => plainQ(q.q0 || q.q);
 function noteWrong(q, ok){
   if (!q || q.non) return;
   const key = wnKey(q), i = WN.findIndex(w => plainQ(w.q) === key);
-  if (ok){ if (q.retry && i >= 0){ WN.splice(i,1); saveWN(); const got = 5 + S.round*4; S.coins += got; setTimeout(()=>announce(`📒 오답 정복! +${got}코인`, '#3ddc84'), 350); updateHud(); } return; }
+  if (ok){ if (q.retry && i >= 0){ WN.splice(i,1); saveWN(); const got = 5 + S.round*4; S.coins += got; if (P.wrongM > 0){ P.wnBonus = Math.min(0.3, (P.wnBonus||0) + (1+P.wrongM)/100); setTimeout(()=>floatText(P.x, P.z, `📒 오답 정복 · 공격력 +${Math.round(P.wnBonus*100)}%`, '#2ee6d6', true), 900); } setTimeout(()=>announce(`📒 오답 정복! +${got}코인`, '#3ddc84'), 350); updateHud(); } return; }
   if (i >= 0){ WN[i].n = (WN[i].n||1) + 1; WN.push(WN.splice(i,1)[0]); }
   else WN.push({ q:q.q0 || q.q, a:q.a, ch:q.ch.slice(), limit:q.limit, n:1 });
   saveWN(); (S.roundWrong || (S.roundWrong = [])).push({ q:q.q0 || q.q, a:q.a });
@@ -7646,6 +7797,7 @@ $('bWrongClear').onclick = ()=>{ const b = $('bWrongClear'); if (b.textContent !
 function quizResult(ok, q){
   noteWrong(q, ok);
   S.tried++; if (ok) S.solved++;
+  if (ok && P.qMom > 0){ P.momT = 6 + 2*P.qMom; setTimeout(()=>floatText(P.x, P.z, `⚡ 정답 기세! 공격력 ×${fmt(1.15+0.05*P.qMom)}`, '#2ee6d6', true), 200); }
   const was = S.qStreak; S.qStreak = ok ? S.qStreak + 1 : 0;
   if (ok && (S.qStreak === 3 || S.qStreak === 5 || S.qStreak % 10 === 0)) setTimeout(()=>{ announce(`🔥 ${S.qStreak}연속 정답! 코인 ×${streakMult()}`, '#ff9f1c'); sfx('combo', S.qStreak); }, 300);
   if (!ok && was >= 3) floatText(P.x, P.z, '연속 정답 끊김', '#9aa6c7');
@@ -7714,7 +7866,7 @@ function roundStars(){
 
 // ================== 진행 ==================
 function clearWorld(){
-  clearHW(); clearTargets();
+  clearHW(); clearTargets(); clearPlanes();
   for (const e of enemies) removeEnemy(e); enemies = [];
   for (const b of bullets) freeMesh('p', b.m); bullets = [];
   for (const b of eBullets) freeMesh('e', b.m); eBullets = [];
@@ -7746,6 +7898,7 @@ function pause(){ pausedFrom = S.mode; S.mode = 'paused'; unlockMouse(); mouseDo
 function resume(){ S.mode = pausedFrom; $('mPause').classList.add('hide'); camSnap = true; refullscreen(); lockMouse(); }
 // 목숨: 남아 있으면 하나 줄이고 같은 라운드를 새로 시작
 function loseLife(){
+  if (S.practice){ S.prDeaths = (S.prDeaths||0) + 1; P.hp = P.maxHp; P.invul = 2; P.y = 0; P.vy = 0; P.x = 0; P.z = 0; pushOut(P); announce('다시! (연습장)', '#2ee6d6'); pracHud(); return; }
   if (S.lives === 0 || S.lives === 1){ S.lives = 0; gameOver(); return; }
   if (S.lives > 0) S.lives--;
   mouseDown = false; fireHold = false; hideSticks();
@@ -7765,6 +7918,8 @@ function gameOver(){
   $('mOver').classList.remove('hide');
 }
 function toTitle(){
+  if (S.practice){ S.practice = false; S.test = false; }
+  $('pracHud').classList.add('hide');
   clearWorld(); S.mode='title'; unlockMouse();
   ['mOver','mPause','mShop','mDice','mLotto'].forEach(id=>$(id).classList.add('hide'));
   $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('tabBtns').classList.add('hide');
