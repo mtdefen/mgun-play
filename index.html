@@ -387,14 +387,16 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
 </style>
 <style>
 #mTree{z-index:10}
-#mTree .panel{width:min(860px,100%);padding:14px}
-#treeBody{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#mTree .panel{width:min(1120px,100%);max-height:none;overflow:visible;padding:10px 12px}
+#treeWrap{overflow:hidden}
+#treeBody{display:flex;gap:8px;justify-content:center;align-items:flex-start;width:max-content;margin:0 auto}
+.tcol{display:flex;flex-direction:column;gap:8px}
 .tbr{border:2px solid var(--bc);border-radius:14px;padding:6px 6px 8px;background:#10142b}
 .tbr .bname{font-weight:800;color:var(--bc);font-size:14px;margin:0 0 4px 4px}
 .tcv{position:relative}
 .tcv svg{position:absolute;inset:0}
-.tn{position:absolute;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:#1d2440;border:3px solid #3a4466;display:flex;align-items:center;justify-content:center}
-.tn img{width:42px;height:42px;object-fit:contain}
+.tn{position:absolute;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;background:#1d2440;border:3px solid #3a4466;display:flex;align-items:center;justify-content:center}
+.tn img{width:36px;height:36px;object-fit:contain}
 .tn.evo{border-radius:14px}
 .tn.ok{border-color:var(--bc);box-shadow:0 0 10px var(--bc)}
 .tn.poor{border-color:var(--bc);opacity:.75}
@@ -404,7 +406,7 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
 .tn.sel{outline:3px solid #fff;outline-offset:2px}
 .tn .lv{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#0b0d17;border:1px solid var(--bc);border-radius:8px;font-size:11px;padding:0 5px;white-space:nowrap;color:#fff}
 .tn .lk{position:absolute;top:-6px;right:-6px;font-style:normal;font-size:14px}
-#treeInfo{display:flex;gap:12px;align-items:center;background:#1d2440;border-radius:12px;padding:10px;margin-top:10px;min-height:76px}
+#treeInfo{display:flex;gap:12px;align-items:center;background:#1d2440;border-radius:12px;padding:8px 10px;margin:8px 0;min-height:70px}
 #treeInfo img{width:56px;height:56px;object-fit:contain}
 #treeInfo .go{min-width:120px;line-height:1.2}
 </style>
@@ -412,7 +414,7 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
   <div class="panel">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">테크트리 <span class="note">코인 <b id="treeCoin" style="color:var(--gold)">0</b> · 게임은 잠깐 멈춰요</span></h2><span><button id="treeReset" style="margin-right:8px">↺ 필기구 초기화</button><button id="treeClose">닫기 (K)</button></span></div>
     <div id="treeInfo"></div>
-    <div id="treeBody" style="margin-top:10px"></div>
+    <div id="treeWrap"><div id="treeBody"></div></div>
   </div>
 </div>
 
@@ -6977,8 +6979,8 @@ document.querySelectorAll('[data-ic]').forEach(el=>el.style.backgroundImage = `u
 // (총 아이콘은 newGame에서 갱신)
 function renderTree(){
   $('treeCoin').textContent = S.coins; resetUi();
-  const CW = 78, RH = 72, NS = 52;
-  $('treeBody').innerHTML = BR.map((br, bi)=>{
+  const CW = 58, RH = 54, NS = 46;
+  const one = (br, bi)=>{
     const ks = Object.keys(NODES).filter(k=>NODES[k].br===bi && upOn(k));
     const rows = Math.max(...ks.map(k=>NODES[k].r)) + 1, W = CW*3, H = RH*rows;
     const cx = n => n.c*CW + CW/2, cy = n => n.r*RH + NS/2 + 6;
@@ -6990,9 +6992,18 @@ function renderTree(){
         <b class="lv">${n.t==='evo' ? (st==='max'?'선택':'진화') : '+'+lv}</b></button>`; }).join('');
     return `<div class="tbr" style="--bc:${br.color}"><div class="bname">${isBoy() && br.boyName ? br.boyName : br.name}${bi<2 && P['evo'+(bi+1)] ? ' · '+NODES['evo_'+P['evo'+(bi+1)]].name.replace('진화: ','') : ''}</div>
       <div class="tcv" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}">${lines}</svg>${nodes}</div></div>`;
-  }).join('');
-  renderTreeInfo();
+  };
+  // 한 화면에: 긴 갈래(필기구 둘)는 한 줄씩, 짧은 갈래는 위아래로 쌓아서 열을 만듦
+  $('treeBody').innerHTML = TREE_COLS.map(col=>`<div class="tcol">${col.filter(bi=>BR[bi]).map(bi=>one(BR[bi], bi)).join('')}</div>`).join('');
+  renderTreeInfo(); fitTree(); requestAnimationFrame(fitTree);
 }
+const TREE_COLS = [[0],[1],[2],[4,3],[5,6,7]];
+function fitTree(){ // 스크롤 없이 화면에 맞게 줄이거나 키움 (최대 1.25배)
+  const body = $('treeBody'), wrap = $('treeWrap'); if (!body || !wrap) return; body.style.zoom = 1;
+  const panel = wrap.closest('.panel'), top = wrap.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+  const availW = Math.min(innerWidth - 40, 1120 - 24), availH = innerHeight - 28 - top - 14;
+  const r = body.getBoundingClientRect(); if (!r.width || !r.height) return; const k = Math.max(0.45, Math.min(1.25, availW / r.width, availH / r.height)); body.style.zoom = k; }
+addEventListener('resize', ()=>{ if (!$('mTree').classList.contains('hide')) fitTree(); });
 function nodeDesc(k){
   const n = NODES[k], lv = lvOf(k);
   if (n.t==='stat') return `현재 ${showVal(n, P[n.key])} → +${showVal(n, n.base).replace(/^\+/,'')} (정답이면 +${showVal(n, n.base*CFG.correctMult).replace(/^\+/,'')})${n.max?` · 최대 ${showVal(n,n.max)}`:''}`;
