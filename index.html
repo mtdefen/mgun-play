@@ -410,7 +410,7 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
 </style>
 <div id="mTree" class="modal hide">
   <div class="panel">
-    <div class="row" style="justify-content:space-between"><h2 style="margin:0">테크트리 <span class="note">코인 <b id="treeCoin" style="color:var(--gold)">0</b> · 게임은 잠깐 멈춰요</span></h2><button id="treeClose">닫기 (K)</button></div>
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">테크트리 <span class="note">코인 <b id="treeCoin" style="color:var(--gold)">0</b> · 게임은 잠깐 멈춰요</span></h2><span><button id="treeReset" style="margin-right:8px">↺ 필기구 초기화</button><button id="treeClose">닫기 (K)</button></span></div>
     <div id="treeInfo"></div>
     <div id="treeBody" style="margin-top:10px"></div>
   </div>
@@ -5818,7 +5818,7 @@ const SAVE_KEY = 'mgun_save';
 function saveCheckpoint(){
   if (S.test) return; const pp = {}; for (const k in P){ const v = P[k]; if (typeof v==='number' || typeof v==='string' || typeof v==='boolean') pp[k] = v; }
   const sv = { v:1, at:Date.now(), round:S.round, char:S.char, lives:S.lives, P:pp, bought:{...bought},
-    S:{ coins:S.coins, kills:S.kills, solved:S.solved, tried:S.tried, hpMod:S.hpMod, loop:S.loop, qStreak:S.qStreak, mixTypes:S.mixTypes, preRight:S.preRight } };
+    S:{ coins:S.coins, kills:S.kills, solved:S.solved, tried:S.tried, hpMod:S.hpMod, loop:S.loop, qStreak:S.qStreak, mixTypes:S.mixTypes, preRight:S.preRight, wlog:S.wlog||[] } };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch(e){}
   contUi();
 }
@@ -6976,7 +6976,7 @@ document.documentElement.style.setProperty('--paper', `url("${ICON('ui_paper')}"
 document.querySelectorAll('[data-ic]').forEach(el=>el.style.backgroundImage = `url("${ICON(el.dataset.ic)}")`);
 // (총 아이콘은 newGame에서 갱신)
 function renderTree(){
-  $('treeCoin').textContent = S.coins;
+  $('treeCoin').textContent = S.coins; resetUi();
   const CW = 78, RH = 72, NS = 52;
   $('treeBody').innerHTML = BR.map((br, bi)=>{
     const ks = Object.keys(NODES).filter(k=>NODES[k].br===bi && upOn(k));
@@ -7014,14 +7014,37 @@ function buyNode(k, quiz){
   const n = NODES[k], p = priceOf(k);
   S.coins -= p; bought[k] = (bought[k]||0) + 1;
   (quiz ? askProblem : (t, cb)=>{ floatText(P.x, P.z, '구매 완료', '#3ddc84'); cb(false); })(`📝 ${n.name}${n.t==='evo'?'':' +'+lvOf(k)+'강'} · 정답이면 ${n.t==='evo'?'가격 절반 환급':CFG.correctMult+'배'}`, ok=>{
-    if (n.t==='stat') applyUp(n, n.base*(ok?CFG.correctMult:1));
-    else if (n.t==='skill') P[n.key] += ok ? CFG.correctMult : 1;
-    else { P['evo'+n.gun] = n.id; if (ok) S.coins += Math.round(p/2); announce(n.name.replace('진화: ','')+'!', BR[n.br].color); if (P.gun===n.gun) switchGun(n.gun, true); else updateGunLabels(); }
+    const wpn = n.br===0 || n.br===1, before = wpn ? numSnap() : null, c0 = S.coins;
+    applyNode(n, ok, p);
+    if (wpn){ const d = {}, after = numSnap(); for (const key in after){ const dv = after[key] - (before[key]||0); if (Math.abs(dv) > 1e-9) d[key] = dv; }
+      (S.wlog = S.wlog || []).push({ k, d, paid: p - (S.coins - c0) }); } // 필기구 가지: 실제로 쓴 코인과 바뀐 값을 기록 (초기화 때 되돌림)
     sfx('buy'); renderTree(); updateHud();
   });
 }
+const numSnap = () => { const o = {}; for (const key in P) if (typeof P[key]==='number' && !['x','z','y','vy','hp','cd','cd2','invul','heat','kvx','kvz','ax','az','yaw','pitch','roll'].includes(key)) o[key] = P[key]; return o; };
+function applyNode(n, ok, p){
+    if (n.t==='stat') applyUp(n, n.base*(ok?CFG.correctMult:1));
+    else if (n.t==='skill') P[n.key] += ok ? CFG.correctMult : 1;
+    else { P['evo'+n.gun] = n.id; if (ok) S.coins += Math.round(p/2); announce(n.name.replace('진화: ','')+'!', BR[n.br].color); if (P.gun===n.gun) switchGun(n.gun, true); else updateGunLabels(); }
+}
+// 필기구 테크트리 초기화: 비용 1000코인, 필기구 두 가지에 실제로 쓴 코인만 돌려줌 (능력치 가지는 그대로)
+const RESET_COST = 1000; let resetArm = 0;
+function wpnRefund(){ return (S.wlog||[]).reduce((a,e)=>a + Math.max(0, e.paid), 0); }
+function resetUi(){ const b = $('treeReset'); if (!b) return; const n = (S.wlog||[]).length, ok = n && S.coins >= RESET_COST;
+  b.disabled = !ok; b.innerHTML = performance.now() < resetArm ? `정말 초기화? 한 번 더 (돌려받기 ${wpnRefund()} − 비용 ${RESET_COST})` : `↺ 필기구 초기화 · ${RESET_COST}코인${n ? ` (돌려받기 ${wpnRefund()})` : ''}`;
+  b.title = !n ? '필기구 가지에 올린 것이 없어요' : S.coins < RESET_COST ? `코인이 ${RESET_COST - S.coins} 부족해요` : ''; }
+function resetWeapons(){
+  const L = S.wlog || []; if (!L.length || S.coins < RESET_COST) return;
+  if (performance.now() > resetArm){ resetArm = performance.now() + 4000; resetUi(); setTimeout(resetUi, 4100); return; }
+  resetArm = 0; const refund = wpnRefund();
+  for (const e of L.reverse()){ for (const key in e.d) P[key] -= e.d[key]; if (bought[e.k]){ bought[e.k]--; if (!bought[e.k]) delete bought[e.k]; } }
+  P.evo1 = ''; P.evo2 = ''; S.wlog = []; P.hp = Math.min(P.hp, P.maxHp);
+  S.coins += refund - RESET_COST; switchGun(P.gun || 1, true); updateGunLabels();
+  announce('필기구 초기화!', '#ffd23f'); floatText(P.x, P.z, `+${refund} 돌려받음 · −${RESET_COST}`, '#ffd23f', true); sfx('buy'); renderTree(); updateHud();
+}
 $('treeBody').addEventListener('click', e=>{ const b = e.target.closest('[data-n]'); if (!b) return; treeSel = b.dataset.n; renderTree(); });
 $('treeClose').onclick = closeTree;
+$('treeReset').onclick = resetWeapons;
 
 const RAR = [ { name:'일반', mult:1, w:60 }, { name:'희귀', mult:2, w:30 }, { name:'전설', mult:3.5, w:10 } ];
 let cardsNow = [], cardPicked = false;
@@ -7693,7 +7716,7 @@ function clearWorld(){
 function newGame(sv){
   clearWorld(); newPlayer();
   for (const k in bought) delete bought[k];
-  S.mixTypes = []; Object.assign(S, { qStreak:0, preRight:null, dayT:0, round:0, coins:0, kills:0, solved:0, tried:0, queue:[], time:0, mission:'hunt', swIdx:0, det:0, alarms:0, hpMod:1, loop:CFG.mazeLoop });
+  S.mixTypes = []; Object.assign(S, { qStreak:0, preRight:null, dayT:0, round:0, coins:0, kills:0, solved:0, tried:0, queue:[], time:0, mission:'hunt', swIdx:0, det:0, alarms:0, hpMod:1, loop:CFG.mazeLoop, wlog:[] });
   M = null;
   ['mTitle','mOver','mPause','mShop','mDice','mLotto'].forEach(id=>$(id).classList.add('hide'));
   $('hud').classList.remove('hide'); $('touch').classList.remove('hide');
