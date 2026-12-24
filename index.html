@@ -307,7 +307,7 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
 <div id="mTitle" class="modal">
   <div class="panel">
     <h1 id="titleName">mgun</h1>
-    <p class="note" style="margin:6px 0 0">공부를 방해하는 녀석들을 연필로 물리치세요. 업그레이드 문제를 맞히면 1.5배로 강해져요.</p>
+    <p class="note" style="margin:6px 0 0">공부를 방해하는 녀석들을 연필로 물리치세요. 스킬을 올릴 때 문제를 풀고 맞히면 1.3배로 강해져요.</p>
     <div class="lineup" id="lineup"></div>
     <h3>캐릭터</h3>
     <div class="charRow"><canvas id="charView" width="220" height="260" title="끌어서 돌려 보기"></canvas><div>
@@ -4157,7 +4157,7 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
 const GAME_NAME = 'mgun';
 const CFG = {
   charScale: 1.4,                          // 캐릭터·몹 크기 배율
-  healOnClear: 0.3, regenCap: 0.03, correctMult: 1.5,
+  healOnClear: 0.3, regenCap: 0.03, correctMult: 1.3, // 문제 풀고 올리기에서 정답이면 1.3배 (사용자)
   hpGrow: 1.12, atkGrow: 1.08, defStart: 6, bossEvery: 5, maxAlive: 40,
   diceFee: 10, diceMult: 1.2, lottoPrice: 15, luckLimit: 3,
   cell: 5.4, mazeLoop: 0.13,               // 미로 한 칸 크기, 막다른 길을 뚫는 비율
@@ -5764,6 +5764,51 @@ function roundMix(r){
   const cha = r>=3 ? Math.floor(total*0.15) : 0;
   return { phone: total-con-sho-pil-cha, console:con, shorts:sho, pillow:pil, chat:cha, boss: boss?1:0 };
 }
+// ================== 코인 과녁 (벌 말고): 벽 과녁 · 풍선 · 종이비행기 · 금색 별 ==================
+// 라운드마다 새로 나옴. 맞히면 코인 (가운데·빠른 것·드문 것일수록 많이)
+let TGT = [];
+const TGT_KIND = { wall:{ n:5, coin:r=>3+r, rad:0.6, name:'과녁' }, balloon:{ n:4, coin:r=>4+r, rad:0.5, name:'풍선' }, plane:{ n:2, coin:r=>8+2*r, rad:0.55, name:'종이비행기' }, star:{ n:1, coin:r=>25+5*r, rad:0.6, name:'금색 별' } };
+const tgtWallTex = canvasTex(256,256,(g,w,h)=>{ const cx=w/2, cy=h/2; ['#ffffff','#3b82f6','#ffffff','#ffd23f','#e5484d'].forEach((c,i)=>{ g.fillStyle=c; g.beginPath(); g.arc(cx,cy,122-i*26,0,7); g.fill(); }); g.strokeStyle='#1d2033'; g.lineWidth=6; g.beginPath(); g.arc(cx,cy,122,0,7); g.stroke(); });
+const starShape = (()=>{ const sh = new THREE.Shape(); for (let i=0;i<10;i++){ const r = i%2 ? 0.24 : 0.55, a = i*Math.PI/5 + Math.PI/2; const x = Math.cos(a)*r, y = Math.sin(a)*r; i ? sh.lineTo(x,y) : sh.moveTo(x,y); } sh.closePath(); return sh; })();
+function clearTargets(){ for (const t of TGT){ scene.remove(t.g); t.g.traverse(o=>{ if (o.geometry) o.geometry.dispose(); }); } TGT = []; }
+function openCells(){ const out = []; for (let i=0;i<M.cols;i++) for (let j=0;j<M.rows;j++){ if (MZ.inRoom && MZ.inRoom(i,j)) continue; const [x,z] = cellC(i,j); if (!blocksBullet(x,z,1) && Math.hypot(x,z) > 6) out.push([x,z]); } return shuffle(out); }
+function placeTargets(){
+  clearTargets(); const cells = openCells(), C = CFG.cell; if (!cells.length) return;
+  const take = () => cells.length ? cells.pop() : null;
+  for (const kind in TGT_KIND){ const K = TGT_KIND[kind], n = kind==='star' ? (Math.random() < 0.6 ? 1 : 0) : K.n;
+    for (let q=0;q<n;q++){ const c = take(); if (!c) break; const [cx,cz] = c, g = new THREE.Group(), t = { kind, g, x:cx, y:2, z:cz, cx, cz, ph:Math.random()*6, rad:K.rad, coin:K.coin(S.round) };
+      if (kind==='wall'){ // 가장 가까운 벽에 붙임
+        let best = null; for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) for (let d=0.5; d<C; d+=0.25){ if (blocksBullet(cx+dx*d, cz+dz*d, 2)){ if (!best || d < best.d) best = { d, dx, dz }; break; } }
+        if (!best){ cells.unshift(c); q--; if (cells.length < 3) break; continue; }
+        t.x = cx + best.dx*(best.d-0.5); t.z = cz + best.dz*(best.d-0.5); t.y = 1.5 + Math.random()*1.2; t.nx = -best.dx; t.nz = -best.dz;
+        const m = new THREE.Mesh(new THREE.CircleGeometry(0.62, 28), new THREE.MeshBasicMaterial({ map:tgtWallTex })); g.add(m);
+        g.position.set(t.x, t.y, t.z); g.rotation.y = Math.atan2(t.nx, t.nz); }
+      else if (kind==='balloon'){ const col = [0xff5c7a,0x4cc3ff,0xffd23f,0x8e5cd9,0x3ddc84][q%5];
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), new THREE.MeshLambertMaterial({ color:col, emissive:col, emissiveIntensity:0.25 })); b.scale.y = 1.2; g.add(b);
+        const str = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,1.1,4), new THREE.MeshBasicMaterial({ color:0xffffff })); str.position.y = -1.05; g.add(str);
+        t.x += (Math.random()-0.5)*2; t.z += (Math.random()-0.5)*2; }
+      else if (kind==='plane'){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0.6, -0.45,0,-0.4, 0,0.05,-0.25, 0,0,0.6, 0,0.05,-0.25, 0.45,0,-0.4, 0,0,0.6, 0,-0.18,-0.35, 0,0.05,-0.25],3)); geo.computeVertexNormals();
+        g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color:0xffffff, side:THREE.DoubleSide, emissive:0x8fb8ff, emissiveIntensity:0.3 }))); t.R = Math.min(2, C/2-0.9); t.sp = 1.6 + Math.random()*0.6; }
+      else { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(starShape, { depth:0.14, bevelEnabled:false }), new THREE.MeshBasicMaterial({ color:0xffd23f })); m.position.z = -0.07; g.add(m);
+        const glow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24), new THREE.MeshBasicMaterial({ color:0xfff3a0, transparent:true, opacity:0.35, depthWrite:false })); glow.position.z = -0.1; g.add(glow); t.y = 1.7; }
+      scene.add(g); TGT.push(t); } }
+}
+function updateTargets(dt){
+  for (const t of TGT){ t.ph += dt;
+    if (t.kind==='balloon'){ t.y = 1.9 + Math.sin(t.ph*1.3)*0.5; t.g.position.set(t.x + Math.sin(t.ph*0.7)*0.4, t.y, t.z); t.g.rotation.z = Math.sin(t.ph)*0.12; t.px = t.g.position.x; }
+    else if (t.kind==='plane'){ const a = t.ph*t.sp; t.x = t.cx + Math.sin(a)*t.R; t.z = t.cz + Math.cos(a)*t.R; t.y = 2.8 + Math.sin(a*2)*0.4; t.g.position.set(t.x, t.y, t.z); t.g.rotation.set(Math.sin(a*2)*0.2, a + Math.PI/2, Math.cos(a)*0.35); }
+    else if (t.kind==='star'){ t.y = 1.7 + Math.sin(t.ph*2)*0.2; t.g.position.set(t.x, t.y, t.z); t.g.rotation.y = t.ph*2.2; if ((t.spark = (t.spark||0) - dt) <= 0 && S.mode==='play'){ t.spark = 0.4; floatText(t.x+(Math.random()-0.5), t.z, '✦', '#fff3a0'); } } }
+}
+// x,y,z 위치에 과녁이 있으면 돌려줌 (하늘 시점은 높이를 보지 않음)
+function tgtAt(x, y, z, pad=0){ for (const t of TGT){ const hx = t.kind==='balloon' ? t.px ?? t.x : t.x; const d = S.view===4 ? Math.hypot(hx-x, t.z-z) : Math.hypot(hx-x, t.y-y, t.z-z); if (d < t.rad + pad) return t; } return null; }
+function hitTarget(t, x, y, z){
+  if (!TGT.includes(t)) return; TGT.splice(TGT.indexOf(t), 1);
+  let coin = t.coin, extra = '';
+  if (t.kind==='wall' && x !== undefined){ const d = S.view===4 ? 0.3 : Math.hypot(t.x-x, t.y-y, t.z-z); if (d < 0.22){ coin *= 2; extra = ' 정중앙!'; } }
+  S.coins += coin; floatText(t.x, t.z, `${TGT_KIND[t.kind].name}${extra} +${coin}`, t.kind==='star' ? '#ffe066' : '#ffd23f', t.kind!=='wall' || !!extra);
+  sfx(t.kind==='star' ? 'gold' : 'coin'); if (t.kind==='star' || extra) S.shake = Math.max(S.shake, 0.08);
+  scene.remove(t.g); t.g.traverse(o=>{ if (o.geometry) o.geometry.dispose(); }); updateHud();
+}
 function startRound(){
   S.roundWrong = [];
   S.round++; S.shots = 0; S.hitsR = 0; S.roundTime = 0; S.roundMobs = 0; S.goLeft = CFG.luckLimit; S.diceLeft = CFG.luckLimit; S.lottoLeft = CFG.luckLimit;
@@ -5772,6 +5817,7 @@ function startRound(){
   S.mission = curMission(S.round); S.swIdx = 0; S.det = 0; S.detCool = 0; S.alarms = 0;
   S.combo = 0; S.comboT = 0; S.fever = 0; S.slowmo = 0; S.shake = 0; pbMat.color.set(0xffd23f); $('reel').classList.add('hide');
   if (S.mission==='stealth') placeSwitches();
+  placeTargets();
   const mix = roundMix(S.round);
   S.queue = [];
   for (const k of ['phone','console','shorts','pillow','chat']) for (let i=0;i<mix[k];i++) S.queue.push(k);
@@ -5954,9 +6000,10 @@ function fire2(mult, quiet){
   let giant = false;
   if (evo==='thick'){ P.shots2++; giant = P.thickGiant > 0 && P.shots2 % 4 === 0; }
   const wide = evo==='thick' ? (0.3 + 0.12*P.thickW) * (giant ? 3 : 1) : 0.1;
-  const hits = []; let hitB = null, t = t0;
+  const hits = []; let hitB = null, hitT = null, t = t0;
   for (; t < t0 + rng; t += step){
     rP.copy(rD).multiplyScalar(t).add(rO);
+    if (!hitT){ const tg = tgtAt(rP.x, rP.y, rP.z, 0.05); if (tg){ hitT = tg; hitT.hp = rP.clone(); if (evo!=='thick') break; } }
     if (rP.y < 0 || rP.y > WALL_H || blocksBullet(rP.x, rP.z, rP.y)) break;
     if (fps && !hitB){ const b = bees.find(be=>Math.hypot(be.x-rP.x, be.y-rP.y, be.z-rP.z) < 0.6); if (b){ hitB = b; if (evo!=='thick') break; } }
     let stop = false;
@@ -5976,6 +6023,7 @@ function fire2(mult, quiet){
   if (!quiet){ if (fps) kickVm(); sfx(giant ? 'boom' : charged ? 'charge' : 'laser'); }
   if (giant){ announce('왕형광펜!', '#7dff3a'); S.shake = Math.max(S.shake, 0.15); }
   if (hitB) hitBee(hitB);
+  if (hitT) hitTarget(hitT, hitT.hp.x, hitT.hp.y, hitT.hp.z);
   const dm = mult * (evo==='thick' ? (1 + P.thickD) * (giant ? 1.5 + 0.5*P.thickGiant : 1) : 1);
   for (const h of hits) hurtEnemy(h.e, h.head, 2, dm);
   const first = hits[0] ? hits[0].e : null;
@@ -6038,6 +6086,7 @@ function meleeHit(mult){
     if (!dead && enemies.includes(e) && e.type!=='boss'){ const kb = 0.6 + P.mKb; e.x += dx/(d||1)*kb; e.z += dz/(d||1)*kb; pushOut(e); }
     if (P.mLife) P.hp = Math.min(P.maxHp, P.hp + P.mLife);
   }
+  for (const t of TGT.slice()){ const d = Math.hypot(t.x-P.x, t.z-P.z); if (d > len + t.rad) continue; let da = Math.atan2(t.x-P.x, t.z-P.z) - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); if ((arc >= 360 || Math.abs(da) < half+0.25) && (S.view===4 || Math.abs(t.y - (EYE+P.y)) < 1.6)) hitTarget(t); }
   for (const b of bees.slice()) if (Math.hypot(b.x-P.x, b.z-P.z) < len+0.5){ let da = Math.atan2(b.x-P.x, b.z-P.z) - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); if (arc >= 360 || Math.abs(da) < half+0.2) hitBee(b); }
   // 휘두른 자국 (바닥에 부채꼴, 잠깐 보임)
   const geo = new THREE.RingGeometry(0.5, len, 24, 1, a0 - Math.PI/2 - half, half*2);
@@ -6527,7 +6576,7 @@ function update(dt){
   S.spawnT -= dt;
   if (S.mode==='play' && S.queue.length && S.spawnT <= 0 && enemies.length < CFG.maxAlive){ spawnEnemy(S.queue.shift()); S.spawnT = 1; }
   updateSwitches();
-  updateBees(dt); updateHW(dt);
+  updateBees(dt); updateHW(dt); updateTargets(dt);
   miniT -= dt; if (miniT <= 0){ miniT = 0.15; seeWorld(); drawMini(); }
   // 잠입: 일정 시간마다 시야 밖 먼 곳에 몹 추가
   if (S.mode==='play' && S.mission==='stealth'){
@@ -6634,6 +6683,7 @@ function update(dt){
     }
     let dead = b.life <= 0 || (wall && blocksBullet(b.x, b.z, b.y)) || b.y < 0.05 || b.y > WALL_H;
     if (!dead && b.fps) for (const be of bees) if (Math.hypot(be.x-b.x, be.y-b.y, be.z-b.z) < 0.6){ hitBee(be); dead = b.pierce-- <= 0; break; }
+    { const tg = tgtAt(b.x, b.y, b.z, 0.12); if (tg){ hitTarget(tg, b.x, b.y, b.z); if (!dead) dead = b.pierce-- <= 0; } }
     if (!dead) for (const e of enemies.slice()){
       if (b.hits.has(e)) continue;
       if (Math.hypot(e.x-b.x, e.z-b.z) < e.r + 0.25){
@@ -6938,16 +6988,17 @@ function renderTreeInfo(){
   const n = NODES[k], st = nodeState(k), p = priceOf(k);
   const why = st==='lock' ? `🔒 ${NODES[n.req[0]].name} +${n.req[1]} 필요` : st==='other' ? '다른 진화를 골랐어요' : st==='max' ? '최대예요' : st==='poor' ? `코인이 ${p - S.coins} 부족해요` : '';
   box.innerHTML = `<img src="${ICON(n.ic)}" alt="" style="${n.hue?`filter:hue-rotate(${n.hue}deg)`:''}"><div style="flex:1"><b>${n.name}</b> <span class="note">${n.t==='evo'?'':'+'+lvOf(k)+'강'}</span><div class="note">${nodeDesc(k)}</div>${why?`<div class="note" style="color:#ff9f9f">${why}</div>`:''}</div>
-    <button class="go" id="treeBuy" ${st==='ok'?'':'disabled'}>${p} 코인<br><small>가끔 문제 찬스</small></button>`;
-  $('treeBuy').onclick = ()=>buyNode(k);
+    <div style="display:flex;flex-direction:column;gap:6px"><button class="go" id="treeBuyQ" ${st==='ok'?'':'disabled'}>📝 문제 풀고 올리기<br><small>${p} 코인 · 정답이면 ${n.t==='evo'?'가격 절반 환급':CFG.correctMult+'배'}</small></button>
+    <button id="treeBuy" ${st==='ok'?'':'disabled'}>그냥 올리기<br><small>${p} 코인</small></button></div>`;
+  $('treeBuy').onclick = ()=>buyNode(k, false); $('treeBuyQ').onclick = ()=>buyNode(k, true);
 }
-function buyNode(k){
+function buyNode(k, quiz){
   if (nodeState(k)!=='ok') return;
   const n = NODES[k], p = priceOf(k);
   S.coins -= p; bought[k] = (bought[k]||0) + 1;
-  (Math.random() < CFG.skillQuiz ? askProblem : (t, cb)=>{ floatText(P.x, P.z, '구매 완료', '#3ddc84'); cb(false); })(`🎲 문제 찬스! ${n.name}${n.t==='evo'?'':' +'+lvOf(k)+'강'} · 정답이면 ${n.t==='evo'?'가격 절반 환급':'1.5배'}`, ok=>{
+  (quiz ? askProblem : (t, cb)=>{ floatText(P.x, P.z, '구매 완료', '#3ddc84'); cb(false); })(`📝 ${n.name}${n.t==='evo'?'':' +'+lvOf(k)+'강'} · 정답이면 ${n.t==='evo'?'가격 절반 환급':CFG.correctMult+'배'}`, ok=>{
     if (n.t==='stat') applyUp(n, n.base*(ok?CFG.correctMult:1));
-    else if (n.t==='skill') P[n.key] += ok ? 1.5 : 1;
+    else if (n.t==='skill') P[n.key] += ok ? CFG.correctMult : 1;
     else { P['evo'+n.gun] = n.id; if (ok) S.coins += Math.round(p/2); announce(n.name.replace('진화: ','')+'!', BR[n.br].color); if (P.gun===n.gun) switchGun(n.gun, true); else updateGunLabels(); }
     sfx('buy'); renderTree(); updateHud();
   });
@@ -7322,7 +7373,7 @@ function qFinish(i, timeout){
   [...$('qTargets').children].forEach((b,k)=>{ if (k===ai) b.classList.add('ok'); else if (k===i) b.classList.add('no'); });
   sfx(ok ? 'coin' : 'hit');
   const ans = String(qCur.a).replace('-','−');
-  $('qRes').innerHTML = ok ? `<span style="color:var(--ok)">${qOpt.okText || '정답! 1.5배 적용'}</span>` : `<span style="color:var(--hp)">${timeout?'시간 초과!':'아쉬워요'} (정답: ${ans}) · ${qOpt.noText || '기본 효과 적용'}</span>`;
+  $('qRes').innerHTML = ok ? `<span style="color:var(--ok)">${qOpt.okText || `정답! ${CFG.correctMult}배 적용`}</span>` : `<span style="color:var(--hp)">${timeout?'시간 초과!':'아쉬워요'} (정답: ${ans}) · ${qOpt.noText || '기본 효과 적용'}</span>`;
   setTimeout(()=>{ $('mQ').classList.add('hide'); const cb = qCb; qCb = null; cb && cb(ok); }, ok?900:1700);
 }
 
@@ -7611,7 +7662,7 @@ function roundStars(){
 
 // ================== 진행 ==================
 function clearWorld(){
-  clearHW();
+  clearHW(); clearTargets();
   for (const e of enemies) removeEnemy(e); enemies = [];
   for (const b of bullets) freeMesh('p', b.m); bullets = [];
   for (const b of eBullets) freeMesh('e', b.m); eBullets = [];
