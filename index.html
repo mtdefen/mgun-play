@@ -192,7 +192,7 @@ button:disabled{opacity:.4;cursor:default}
 <div id="floats"></div>
 <div id="hud" class="hide">
   <div class="tl">
-    <div style="display:flex;justify-content:space-between;align-items:center"><b><i class="hi" data-ic="hud_hp"></i>체력</b><span id="hpTxt">100 / 100</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b><i class="hi" data-ic="hud_hp"></i>체력</b><span><span id="livesTxt" style="margin-right:8px;color:#ff8fa3;font-weight:800"></span><span id="hpTxt">100 / 100</span></span></div>
     <div class="bar"><i id="hpBar"></i></div>
     <div class="small" id="miniStat">공격 10 · 방어 0</div>
   </div>
@@ -334,7 +334,11 @@ small.qSub{display:inline-block;font-size:12px;font-weight:800;color:#6d6450;bac
     <div class="row seg" id="segCtrl"><button data-k="mouse">🖱️ 마우스</button><button data-k="kbtouch">⌨️ 키보드+터치</button><button data-k="tablet">📱 태블릿</button></div>
     <p class="note" id="ctrlTxt" style="margin:4px 0 0"></p>
     <label class="note hide" id="assistRow" style="display:block;margin-top:4px"><input type="checkbox" id="cAssist"> 조준 도움 켜기 (조준선 가까운 몹 쪽으로 살짝 끌어 줌, 쉬워져요)</label>
-    <div class="row" style="margin-top:14px"><button class="go" id="bStart" disabled>그림 불러오는 중…</button><button id="bTestStart">테스트 모드</button><button id="bWrong">📒 오답 노트</button></div>
+    <h3>목숨</h3>
+    <div class="row seg" id="segLives"><button data-l="3">❤️ 3개 (기본)</button><button data-l="10">❤️ 10개</button><button data-l="-1">♾️ 무제한</button></div>
+    <p class="note" style="margin:4px 0 0">쓰러지면 목숨이 하나 줄고 같은 라운드를 새로 시작해요. 다 쓰면 게임이 끝나요.</p>
+    <div class="row" style="margin-top:14px"><button class="go hide" id="bCont">▶ 이어하기</button></div>
+    <div class="row" style="margin-top:8px"><button class="go" id="bStart" disabled>그림 불러오는 중…</button><button id="bTestStart">테스트 모드</button><button id="bWrong">📒 오답 노트</button></div>
   </div>
 </div>
 
@@ -5809,6 +5813,19 @@ function hitTarget(t, x, y, z){
   sfx(t.kind==='star' ? 'gold' : 'coin'); if (t.kind==='star' || extra) S.shake = Math.max(S.shake, 0.08);
   scene.remove(t.g); t.g.traverse(o=>{ if (o.geometry) o.geometry.dispose(); }); updateHud();
 }
+// ===== 체크포인트: 라운드가 시작될 때마다 이 기기에 저장, 첫 화면 '이어하기'로 그 라운드부터 =====
+const SAVE_KEY = 'mgun_save';
+function saveCheckpoint(){
+  if (S.test) return; const pp = {}; for (const k in P){ const v = P[k]; if (typeof v==='number' || typeof v==='string' || typeof v==='boolean') pp[k] = v; }
+  const sv = { v:1, at:Date.now(), round:S.round, char:S.char, lives:S.lives, P:pp, bought:{...bought},
+    S:{ coins:S.coins, kills:S.kills, solved:S.solved, tried:S.tried, hpMod:S.hpMod, loop:S.loop, qStreak:S.qStreak, mixTypes:S.mixTypes, preRight:S.preRight } };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch(e){}
+  contUi();
+}
+function loadSave(){ try { const v = JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); return v && v.v===1 ? v : null; } catch(e){ return null; } }
+function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} contUi(); }
+function contUi(){ const v = loadSave(), b = $('bCont'); if (!b) return; b.classList.toggle('hide', !v);
+  if (v) b.innerHTML = `▶ 이어하기 · 라운드 ${v.round} · ${v.char==='boy'?'남학생':'여학생'} · 코인 ${v.S.coins} · 목숨 ${v.lives<0?'∞':v.lives}`; }
 function startRound(){
   S.roundWrong = [];
   S.round++; S.shots = 0; S.hitsR = 0; S.roundTime = 0; S.roundMobs = 0; S.goLeft = CFG.luckLimit; S.diceLeft = CFG.luckLimit; S.lottoLeft = CFG.luckLimit;
@@ -5831,7 +5848,7 @@ function startRound(){
   $('banner').innerHTML = `<span>${M.name} 미로</span><b>라운드 ${S.round} · ${mi.name}</b><div style="margin:4px 0 6px">${mi.desc}</div><span>${parts.join(' · ')}</span>${S.hpMod!==1?`<div style="margin-top:4px;color:${S.hpMod<1?'#7dffb0':'#ff9f9f'}">퀴즈 결과: 몹 체력 ${S.hpMod<1?'−':'+'}${Math.round(Math.abs(S.hpMod-1)*100)}%</div>`:''}`;
   $('banner').classList.remove('hide');
   S.previewT = 3.0; S.mode = 'preview'; S.spawnT = 1;
-  updateHud();
+  updateHud(); saveCheckpoint();
 }
 function spawnEnemy(type, at, mini){
   const t = ET[type], r = S.round;
@@ -6378,7 +6395,7 @@ function hurtPlayer(raw, fx, fz){
   P.hp -= dmg; P.invul = 0.12; P.flinchT = 0.15; if (fx !== undefined) hitDir(fx, fz);
   floatText(P.x, P.z, '-'+Math.round(dmg), '#ff5e6c');
   const f = $('flash'); f.style.transition='none'; f.style.opacity = 0.9; void f.offsetWidth; f.style.transition='opacity .35s'; f.style.opacity = 0;
-  if (P.hp <= 0){ P.hp = 0; gameOver(); }
+  if (P.hp <= 0){ P.hp = 0; loseLife(); }
 }
 
 let dashReq = false, jumpReq = false;
@@ -6810,7 +6827,7 @@ function statRows(){
 function updateHud(){
   if (P) updateSkillBar();
   updateStreak();
-  $('hpTxt').textContent = `${Math.ceil(P.hp)} / ${Math.round(P.maxHp)}`;
+  $('hpTxt').textContent = `${Math.ceil(P.hp)} / ${Math.round(P.maxHp)}`; $('livesTxt').textContent = S.lives < 0 ? '❤️ ∞' : `❤️ ×${S.lives}`;
   $('hpBar').style.width = (P.hp/P.maxHp*100)+'%';
   $('miniStat').textContent = `${gunName(P.gun)} 위력 ${fmt(P.gun===1?P.atk:P.atk2)} · 방어 ${fmt(P.def)} · 정답 ${S.solved}/${S.tried}`;
   $('roundTxt').textContent = S.round;
@@ -7500,10 +7517,11 @@ function bqAsk(forText, opts, cb){
 }
 // 고/스탑처럼 고르기만: cb(고른 번호)
 function bqChoice(forText, title, labels, cb){
-  $('bqOpts').classList.add('hide');
   BQ.cb = cb; BQ.done = false; BQ.choice = true; BQ.ans = -1;
-  $('bqFor').textContent = forText; $('bqQ').innerHTML = title; $('bqTW').classList.add('hide'); bqRes('', '');
-  bqSpawn(labels);
+  $('bqFor').textContent = forText; $('bqQ').innerHTML = title.replace('GO 또는 STOP 과녁을', '번호 과녁을'); $('bqTW').classList.add('hide'); bqRes('', '');
+  // 고&스탑도 보기는 문제판에, 과녁·벌에는 번호만
+  $('bqOpts').innerHTML = labels.map((c,i)=>`<div><b>${i+1}</b><span>${escH(c)}</span></div>`).join(''); $('bqOpts').classList.remove('hide');
+  bqSpawn(labels.map((c,i)=>String(i+1)));
 }
 function bqShoot(ndc){
   if (BQ.done || !BQ.bees.length) return;
@@ -7672,7 +7690,7 @@ function clearWorld(){
   clearSwitches(); clearBees(); clearMelee();
   useNow = null; $('useTip').classList.add('hide'); $('bUse').classList.add('hide');
 }
-function newGame(){
+function newGame(sv){
   clearWorld(); newPlayer();
   for (const k in bought) delete bought[k];
   S.mixTypes = []; Object.assign(S, { qStreak:0, preRight:null, dayT:0, round:0, coins:0, kills:0, solved:0, tried:0, queue:[], time:0, mission:'hunt', swIdx:0, det:0, alarms:0, hpMod:1, loop:CFG.mazeLoop });
@@ -7683,14 +7701,28 @@ function newGame(){
   if (isTouch){ $('hintL').textContent = isTab() ? '왼쪽 엄지: 이동' : 'WASD: 이동 · 스페이스 점프 · F 열기'; $('hintR').textContent = isTab() ? '오른쪽 엄지로 끌기: 시점 · 빨간 버튼: 발사 (누른 채 끌면 조준)' : '화면 끌기: 시점 · 빨간 버튼: 발사 (누른 채 끌면 조준)';
     $('hintL').classList.remove('hide'); $('hintR').classList.remove('hide'); setTimeout(()=>{ $('hintL').classList.add('hide'); $('hintR').classList.add('hide'); }, 7000); }
   buildPlayerModel(); buildVM(); vmCam.aspect = camera.aspect; vmCam.updateProjectionMatrix();
+  S.lives = S.livesSel || 3;
+  if (sv){ Object.assign(P, sv.P); Object.assign(bought, sv.bought); Object.assign(S, sv.S); S.lives = sv.lives; S.round = sv.round - 1; }
   P.gun = 0; switchGun(1); mapOn = false; $('bigMap').classList.add('hide');
-  startRound(); tutStart();
+  startRound(); if (!sv) tutStart();
 }
 function hideSticks(){ for (const s of [stick.move, stick.aim]){ s.id=null; s.x=s.y=0; } $('stL').classList.add('hide'); $('stR').classList.add('hide'); }
 let pausedFrom = 'play';
 function pause(){ pausedFrom = S.mode; S.mode = 'paused'; unlockMouse(); mouseDown = false; hideSticks(); $('mPause').classList.remove('hide'); }
 function resume(){ S.mode = pausedFrom; $('mPause').classList.add('hide'); camSnap = true; refullscreen(); lockMouse(); }
+// 목숨: 남아 있으면 하나 줄이고 같은 라운드를 새로 시작
+function loseLife(){
+  if (S.lives === 0 || S.lives === 1){ S.lives = 0; gameOver(); return; }
+  if (S.lives > 0) S.lives--;
+  mouseDown = false; fireHold = false; hideSticks();
+  ['mShop','mQ','mDice','mLotto'].forEach(id=>$(id)?.classList.add('hide'));
+  if (RANGE.on){ bqClear(); $('bqHud').classList.add('hide'); BQ.done = true; rangeLeave(); }
+  P.hp = P.maxHp; P.invul = 2; P.y = 0; P.vy = 0;
+  announce(S.lives < 0 ? '다시 도전!' : `목숨 −1 · 남은 목숨 ${S.lives}`, '#ff8fa3');
+  S.round--; startRound();
+}
 function gameOver(){
+  if (!S.test) clearSave();
   S.mode = 'over'; unlockMouse(); hideSticks();
   const best = +(store.get('mgun_best')||0), isBest = !S.test && S.round > best;
   if (isBest) store.set('mgun_best', S.round);
@@ -7722,7 +7754,15 @@ function setGrade(g){ if (!GRADE[g]) g = 'all'; S.grade = g; store.set('mgun_gra
 $('segGrade').addEventListener('click', e=>{ const b = e.target.closest('button'); if (b) setGrade(b.dataset.g); });
 setGrade(store.get('mgun_grade') || 'all');
 $('segView').addEventListener('click', e=>{ const b = e.target.closest('button'); if (b) setView(+b.dataset.v); });
-$('bStart').onclick = ()=>{ setTest(false); newGame(); lockMouse(); };
+let startArm = 0;
+$('bStart').onclick = ()=>{ // 저장이 있으면 한 번 물어봄 (다시 누르면 새로 시작)
+  if (loadSave() && performance.now() > startArm){ startArm = performance.now() + 4000; const b = $('bStart'), t = b.innerHTML; b.innerHTML = '저장을 지우고 새로 시작? 한 번 더 누르세요'; setTimeout(()=>{ if (b.innerHTML.startsWith('저장을')) b.innerHTML = t; }, 4000); return; }
+  startArm = 0; clearSave(); setTest(false); newGame(); lockMouse(); };
+$('bCont').onclick = ()=>{ const v = loadSave(); if (!v) return; if (v.char && v.char !== S.char) setChar(v.char); setTest(false); newGame(v); lockMouse(); };
+S.livesSel = [3,10,-1].includes(+store.get('mgun_lives')) ? +store.get('mgun_lives') : 3;
+function livesUi(){ document.querySelectorAll('#segLives button').forEach(b=>b.classList.toggle('on', +b.dataset.l===S.livesSel)); }
+document.querySelectorAll('#segLives button').forEach(b=>b.onclick = ()=>{ S.livesSel = +b.dataset.l; store.set('mgun_lives', S.livesSel); livesUi(); });
+livesUi(); contUi();
 $('bRetry').onclick = ()=>{ newGame(); lockMouse(); };
 $('bTestStart').onclick = ()=>{ setTest(true); newGame(); S.coins = 100000; updateHud(); };
 
